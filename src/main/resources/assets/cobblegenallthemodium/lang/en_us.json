@@ -1,0 +1,11 @@
+{
+  "tooltip.cobblegenallthemodium.singularity": "Block Generation speed depends on energy input (up to 65,536 Blocks/s)",
+  "tooltip.cobblegenallthemodium.source": "Creative only • Supplies FE to adjacent blocks.",
+  "tooltip.cobblegenallthemodium.controls": "Right-click with an empty hand to set FE/t.",
+  "block.cobblegenallthemodium.block_gen_allthemodium": "Allthemodium Block Generator",
+  "block.cobblegenallthemodium.block_gen_vibranium": "Vibranium Block Generator",
+  "block.cobblegenallthemodium.block_gen_unobtainium": "Unobtainium Block Generator",
+  "block.cobblegenallthemodium.singularity_generator": "Singularity Block Generator",
+  "block.cobblegenallthemodium.creative_energy_source": "Creative Energy Source",
+  "item.cobblegenallthemodium.generator_core": "Generator Core"
+}

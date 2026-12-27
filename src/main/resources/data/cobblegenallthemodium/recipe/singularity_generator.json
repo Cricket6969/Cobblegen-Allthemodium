@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "USU",
+    "ACV",
+    "SGS"
+  ],
+  "key": {
+    "U": {
+      "item": "allthemodium:unobtainium_block"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    },
+    "A": {
+      "item": "allthemodium:allthemodium_block"
+    },
+    "C": {
+      "item": "cobblegenallthemodium:generator_core"
+    },
+    "V": {
+      "item": "allthemodium:vibranium_block"
+    },
+    "G": {
+      "item": "cobblegenallthemodium:block_gen_unobtainium"
+    }
+  },
+  "result": {
+    "id": "cobblegenallthemodium:singularity_generator"
+  }
+}

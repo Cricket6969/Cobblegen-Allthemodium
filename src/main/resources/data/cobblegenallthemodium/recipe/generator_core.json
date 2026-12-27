@@ -1,0 +1,41 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABC",
+    "DEF",
+    "GHI"
+  ],
+  "key": {
+    "A": {
+      "item": "cobblegengalore:block_gen_stone"
+    },
+    "B": {
+      "item": "cobblegengalore:block_gen_copper"
+    },
+    "C": {
+      "item": "cobblegengalore:block_gen_iron"
+    },
+    "D": {
+      "item": "cobblegengalore:block_gen_gold"
+    },
+    "E": {
+      "item": "cobblegengalore:block_gen_emerald"
+    },
+    "F": {
+      "item": "cobblegengalore:block_gen_diamond"
+    },
+    "G": {
+      "item": "cobblegengalore:block_gen_netherite"
+    },
+    "H": {
+      "item": "cobblegenallthemodium:block_gen_allthemodium"
+    },
+    "I": {
+      "item": "cobblegenallthemodium:block_gen_vibranium"
+    }
+  },
+  "result": {
+    "id": "cobblegenallthemodium:generator_core"
+  }
+}

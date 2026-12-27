@@ -1,0 +1,17 @@
+{
+  "type": "cobblegengalore:blockgen",
+  "result": {
+    "id": "minecraft:gold_nugget",
+    "count": 1
+  },
+  "speed": 0.25,
+  "left": {
+    "Name": "minecraft:water"
+  },
+  "right": {
+    "Name": "minecraft:lava"
+  },
+  "modifier": {
+    "Name": "minecraft:gold_block"
+  }
+}

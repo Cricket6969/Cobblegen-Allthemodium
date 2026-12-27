@@ -1,0 +1,98 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "shell": "minecraft:block/netherite_block",
+    "violet": "allthemodium:block/unobtainium_block",
+    "gold": "allthemodium:block/allthemodium_block",
+    "mint": "allthemodium:block/vibranium_block",
+    "glow": "minecraft:block/sea_lantern",
+    "particle": "#violet"
+  },
+  "elements": [
+    {
+      "from": [4, 4, 4],
+      "to": [12, 12, 12],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "up": {"texture":"#glow"},
+        "down": {"texture":"#glow"},
+        "north": {"texture":"#glow"},
+        "south": {"texture":"#glow"},
+        "east": {"texture":"#glow"},
+        "west": {"texture":"#glow"}
+      }
+    },
+    {
+      "from": [3, 3, 3],
+      "to": [13, 13, 13],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "z",
+        "angle": 45
+      },
+      "faces": {
+        "up": {"texture":"#violet"},
+        "down": {"texture":"#violet"},
+        "north": {"texture":"#violet"},
+        "south": {"texture":"#violet"},
+        "east": {"texture":"#violet"},
+        "west": {"texture":"#violet"}
+      }
+    },
+    {
+      "from": [4, 2, 4],
+      "to": [12, 4, 12],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "up": {"texture":"#gold"},
+        "down": {"texture":"#gold"},
+        "north": {"texture":"#gold"},
+        "south": {"texture":"#gold"},
+        "east": {"texture":"#gold"},
+        "west": {"texture":"#gold"}
+      }
+    },
+    {
+      "from": [4, 12, 4],
+      "to": [12, 14, 12],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "up": {"texture":"#gold"},
+        "down": {"texture":"#gold"},
+        "north": {"texture":"#gold"},
+        "south": {"texture":"#gold"},
+        "east": {"texture":"#gold"},
+        "west": {"texture":"#gold"}
+      }
+    },
+    {
+      "from": [2, 7, 2],
+      "to": [14, 9, 14],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "up": {"texture":"#mint"},
+        "down": {"texture":"#mint"},
+        "north": {"texture":"#mint"},
+        "south": {"texture":"#mint"},
+        "east": {"texture":"#mint"},
+        "west": {"texture":"#mint"}
+      }
+    }
+  ]
+}

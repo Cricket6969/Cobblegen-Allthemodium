@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "cobblegenallthemodium:previous_tier",
+      "required": true
+    }
+  ],
+  "category": "misc",
+  "pattern": [
+    "III",
+    "WPL",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "allthemodium:allthemodium_ingot"
+    },
+    "W": {
+      "tag": "c:buckets/water"
+    },
+    "P": {
+      "item": "cobblegengalore:block_gen_netherite"
+    },
+    "L": {
+      "tag": "c:buckets/lava"
+    }
+  },
+  "result": {
+    "id": "cobblegenallthemodium:block_gen_allthemodium"
+  }
+}

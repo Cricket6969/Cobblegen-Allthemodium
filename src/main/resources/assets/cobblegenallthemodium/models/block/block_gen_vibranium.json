@@ -1,0 +1,6 @@
+{
+  "parent": "cobblegenallthemodium:block/template_generator",
+  "textures": {
+    "metal": "allthemodium:block/vibranium_block"
+  }
+}

@@ -1,0 +1,62 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+version = '1.3.1'
+group = 'dev.cobblegenallthemodium'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// Launch a separate test mod against the actual release JAR.
+def smoke = providers.gradleProperty('smoke').isPresent()
+def directCrafting = providers.gradleProperty('directCrafting').isPresent()
+def testRun = file(directCrafting ? 'build/directGameTestRun' : 'build/gameTestRun')
+if (directCrafting) {
+    tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+        doFirst {
+            def config = new File(testRun, 'config/cobblegenallthemodium-common.toml')
+            config.parentFile.mkdirs()
+            config.text = "requirePreviousTier = false\n"
+        }
+    }
+}
+def harness = smoke || providers.gradleProperty('gameTests').isPresent()
+if (harness) {
+    sourceSets.main.java.setSrcDirs(['src/harness/java', smoke ? 'src/smoke/java' : 'src/gametest/java'])
+    sourceSets.main.resources.setSrcDirs(smoke ? ['src/harness/resources'] :
+            ['src/harness/resources', 'src/gametest/resources'])
+    layout.buildDirectory = file(smoke ? 'build/smoke' : 'build/harness')
+}
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand(version: project.version) }
+}
+neoForge {
+    version = '21.1.265'
+    runs {
+        client {
+            client()
+            if (smoke) gameDirectory = file('build/smokeRun')
+        }
+        server { server(); programArgument '--nogui' }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = testRun
+            systemProperty 'test.directCrafting', directCrafting.toString()
+        }
+    }
+    mods {
+        if (harness) {
+            generatortests { sourceSet sourceSets.main }
+        } else {
+            cobblegenallthemodium { sourceSet sourceSets.main }
+        }
+    }
+}
+dependencies {
+    if (harness) implementation files("build/libs/${project.name}-${project.version}.jar")
+    compileOnly files('libs/jei.jar')
+    if (providers.gradleProperty('jei').isPresent()) runtimeOnly files('libs/jei.jar', 'libs/mezz_config.jar')
+    implementation files('../Original_Mods/cobblegengalore-1.21.1-0.2.9.jar')
+    runtimeOnly files('../Original_Mods/allthemodium-3.2.1_mc_1.21.1.jar', 'libs/geckolib.jar')
+}
+
+

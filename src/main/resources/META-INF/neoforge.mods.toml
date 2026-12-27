@@ -1,0 +1,41 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="cobblegenallthemodium"
+version="${version}"
+displayName="Cobblegen Allthemodium"
+description="Three passive tiers, the FE-powered Singularity and a creative testing source for Cobblegen Galore."
+
+[[mixins]]
+config="cobblegenallthemodium.mixins.json"
+
+[[dependencies.cobblegenallthemodium]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cobblegenallthemodium]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.265,21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cobblegenallthemodium]]
+modId="cobblegengalore"
+type="required"
+versionRange="[1.21.1-0.2.9]"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.cobblegenallthemodium]]
+modId="allthemodium"
+type="required"
+versionRange="[3.2.1,4)"
+ordering="AFTER"
+side="BOTH"
+
+

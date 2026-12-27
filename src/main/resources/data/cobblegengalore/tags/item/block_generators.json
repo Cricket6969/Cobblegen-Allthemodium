@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "cobblegenallthemodium:block_gen_allthemodium",
+    "cobblegenallthemodium:block_gen_vibranium",
+    "cobblegenallthemodium:block_gen_unobtainium",
+    "cobblegenallthemodium:singularity_generator"
+  ]
+}
