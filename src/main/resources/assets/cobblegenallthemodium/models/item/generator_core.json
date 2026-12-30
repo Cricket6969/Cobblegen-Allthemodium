@@ -1,5 +1,11 @@
 {
   "parent": "minecraft:block/block",
+  "overrides": [
+    {
+      "predicate": { "custom_model_data": 730003 },
+      "model": "cobblegenallthemodium:item/tab_icon"
+    }
+  ],
   "textures": {
     "shell": "minecraft:block/netherite_block",
     "violet": "allthemodium:block/unobtainium_block",

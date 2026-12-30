@@ -5,6 +5,7 @@ license="All Rights Reserved"
 modId="cobblegenallthemodium"
 version="${version}"
 displayName="Cobblegen Allthemodium"
+logoFile="logo.png"
 description="Three passive tiers, the FE-powered Singularity and a creative testing source for Cobblegen Galore."
 
 [[mixins]]

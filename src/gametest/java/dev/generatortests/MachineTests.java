@@ -178,6 +178,123 @@ public class MachineTests {
     }
 
     @GameTest(template = "empty")
+    public static void sinkBudget(GameTestHelper h) {
+        h.setBlock(POS, SINK.get());
+        MachineEntity sink = h.getBlockEntity(POS);
+        var survival = h.makeMockPlayer(GameType.SURVIVAL);
+        survival.setPos(sink.getBlockPos().getCenter());
+        h.assertTrue(sink.createMenu(1, survival.getInventory(), survival) == null, "Survival accessed sink");
+        var pos = h.absolutePos(POS);
+        var level = h.getLevel();
+        var top = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, Direction.UP);
+        var west = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, Direction.WEST);
+        h.assertTrue(level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP) == null
+                && level.getCapability(Capabilities.FluidHandler.BLOCK, pos, Direction.UP) == null, "Sink inventory");
+        h.assertTrue(top.canReceive() && !top.canExtract()
+                && top.receiveEnergy(Integer.MAX_VALUE, true) == 1000000000, "Default load");
+        h.assertTrue(west.receiveEnergy(900000000, false) == 900000000
+                && top.receiveEnergy(200000000, false) == 100000000
+                && west.receiveEnergy(1, false) == 0, "Sink shared budget");
+        h.assertTrue(top.getEnergyStored() == 0 && top.extractEnergy(1000000000, false) == 0, "Sink stored energy");
+        h.runAfterDelay(4, () -> {
+            var gui = menu(h, POS, 123456);
+            gui.broadcastChanges();
+            int samples = gui.value(MachineMenu.SAMPLES);
+            h.assertTrue(samples >= 3 && gui.value(MachineMenu.HIGH) == 1000000000
+                    && gui.value(MachineMenu.LOW) == 0
+                    && gui.value(MachineMenu.MEAN) == Math.round(1000000000.0 / samples), "Sink history");
+            h.assertTrue(top.receiveEnergy(Integer.MAX_VALUE, false) == 123456, "Input limit");
+            menu(h, POS, -1);
+            h.runAfterDelay(2, () -> {
+                h.assertTrue(top.receiveEnergy(1, false) == 0, "Redstone lock");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void sourceToSink(GameTestHelper h) {
+        h.setBlock(POS, SINK.get());
+        h.setBlock(POS.below(), SOURCE.get());
+        var sink = menu(h, POS, 25000);
+        var source = menu(h, POS.below(), 400000);
+        h.runAfterDelay(8, () -> {
+            var player = h.makeMockPlayer(GameType.CREATIVE);
+            player.setPos(h.absolutePos(POS).getCenter());
+            source.clickMenuButton(player, MachineMenu.WINDOW - 10);
+            source.broadcastChanges();
+            sink.broadcastChanges();
+            h.assertTrue(sink.value(MachineMenu.HIGH) == 25000 && source.value(MachineMenu.HIGH) == 25000
+                    && sink.value(MachineMenu.GRAPH + 49) == 25000, "Source and sink disagree");
+            sink.clickMenuButton(player, MachineMenu.RESET);
+            sink.broadcastChanges();
+            h.assertTrue(sink.value(MachineMenu.SAMPLES) == 0, "Sink reset");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void statisticsWindows(GameTestHelper h) {
+        var history = new dev.cobblegenallthemodium.EnergyHistory();
+        history.record(123);
+        for (int i = 0; i < 5980; i++) history.record(1000000000);
+        for (int i = 0; i < 20; i++) history.record(i % 2 == 0 ? 0 : 500000000);
+        var full = history.summarize(300);
+        var last = history.summarize(1);
+        h.assertTrue(full.count() == 6000 && full.mean() == 997500000 && full.high() == 1000000000
+                && full.bars()[0] == 1000000000, "Five-minute wrap or overflow");
+        h.assertTrue(last.mean() == 250000000 && last.low() == 0 && last.high() == 500000000
+                && last.bars()[49] == 500000000, "One-second window");
+        history.reset();
+        history.record(555);
+        var partial = history.summarize(17);
+        h.assertTrue(partial.count() == 1 && partial.mean() == 555 && partial.low() == 555, "Partial window");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void statisticsTransfers(GameTestHelper h) {
+        h.setBlock(POS, SOURCE.get());
+        MachineEntity source = h.getBlockEntity(POS);
+        var player = h.makeMockPlayer(GameType.CREATIVE);
+        player.setPos(h.absolutePos(POS).getCenter());
+        source.extractEnergy(90000, true);
+        source.extractEnergy(70001, false);
+        source.extractEnergy(123, false);
+        h.runAfterDelay(4, () -> {
+            var gui = source.createMenu(1, player.getInventory(), player);
+            h.assertTrue(gui.clickMenuButton(player, MachineMenu.WINDOW - 17)
+                    && !gui.clickMenuButton(player, MachineMenu.WINDOW - 301), "Window validation");
+            gui.broadcastChanges();
+            int samples = gui.value(MachineMenu.SAMPLES);
+            h.assertTrue(samples >= 3 && gui.value(MachineMenu.HIGH) == 70124 && gui.value(MachineMenu.LOW) == 0
+                    && gui.value(MachineMenu.MEAN) == Math.round(70124f / samples), "Closed-menu cable history");
+            source.extractEnergy(50000, false);
+            gui.clickMenuButton(player, MachineMenu.RESET);
+            gui.broadcastChanges();
+            h.assertTrue(gui.value(MachineMenu.SAMPLES) == 0 && source.extractEnergy(100000, true) == 50000,
+                    "Reset changed power budget");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void statisticsPush(GameTestHelper h) {
+        setup(h, 100000);
+        h.runAfterDelay(8, () -> {
+            MachineEntity source = h.getBlockEntity(POS.below());
+            var player = h.makeMockPlayer(GameType.CREATIVE);
+            player.setPos(source.getBlockPos().getCenter());
+            var gui = source.createMenu(1, player.getInventory(), player);
+            gui.clickMenuButton(player, MachineMenu.WINDOW - 10);
+            gui.broadcastChanges();
+            h.assertTrue(gui.value(MachineMenu.HIGH) == 100000 && gui.value(MachineMenu.MEAN) > 0,
+                    "Direct energy delivery missing");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
     public static void sharedPowerBudget(GameTestHelper h) {
         h.setBlock(POS, SOURCE.get());
         menu(h, POS, 123456789);

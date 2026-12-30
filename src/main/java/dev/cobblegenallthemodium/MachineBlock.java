@@ -29,6 +29,16 @@ public final class MachineBlock extends BaseEntityBlock {
         builder.add(STAGE);
     }
 
+    public enum Kind {
+        GENERATOR, SOURCE, SINK;
+
+        public boolean meter() { return this != GENERATOR; }
+    }
+
+    Kind kind() {
+        return this == SOURCE.get() ? Kind.SOURCE : this == SINK.get() ? Kind.SINK : Kind.GENERATOR;
+    }
+
     MachineBlock(Properties properties) { super(properties); }
 
     @Override protected MapCodec<MachineBlock> codec() { return CODEC; }
@@ -36,15 +46,19 @@ public final class MachineBlock extends BaseEntityBlock {
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new MachineEntity(pos, state); }
 
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        String key = this == SOURCE.get() ? "source" : "singularity";
+        String key = switch (kind()) {
+            case SOURCE -> "source";
+            case SINK -> "sink";
+            case GENERATOR -> "singularity";
+        };
         lines.add(Component.translatable("tooltip.cobblegenallthemodium." + key).withStyle(ChatFormatting.GOLD));
-        if (this == SOURCE.get()) {
+        if (kind().meter()) {
             lines.add(Component.translatable("tooltip.cobblegenallthemodium.controls").withStyle(ChatFormatting.GRAY));
         }
     }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        if (this == SOURCE.get() && (context.getPlayer() == null || !context.getPlayer().isCreative())) return null;
+        if (kind().meter() && (context.getPlayer() == null || !context.getPlayer().isCreative())) return null;
         return super.getStateForPlacement(context);
     }
 
@@ -54,9 +68,8 @@ public final class MachineBlock extends BaseEntityBlock {
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof MachineEntity be && be.access(player)) {
-            player.openMenu(be, buf -> buf.writeBoolean(be.source));
+            player.openMenu(be, buf -> buf.writeEnum(be.kind));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }
-

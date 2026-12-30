@@ -1,6 +1,9 @@
 {
+  "itemGroup.cobblegenallthemodium": "Cobblegen Allthemodium",
   "tooltip.cobblegenallthemodium.singularity": "Block Generation speed depends on energy input (up to 65,536 Blocks/s)",
   "tooltip.cobblegenallthemodium.source": "Creative only • Supplies FE to adjacent blocks.",
+  "tooltip.cobblegenallthemodium.sink": "Creative only • Measures and discards incoming FE.",
+  "block.cobblegenallthemodium.creative_energy_sink": "Creative Energy Sink",
   "tooltip.cobblegenallthemodium.controls": "Right-click with an empty hand to set FE/t.",
   "block.cobblegenallthemodium.block_gen_allthemodium": "Allthemodium Block Generator",
   "block.cobblegenallthemodium.block_gen_vibranium": "Vibranium Block Generator",

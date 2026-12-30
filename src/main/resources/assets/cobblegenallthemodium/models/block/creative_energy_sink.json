@@ -1,0 +1,8 @@
+{
+  "parent": "cobblegenallthemodium:block/creative_energy_source",
+  "textures": {
+    "gold": "allthemodium:block/unobtainium_block",
+    "glow": "minecraft:block/crying_obsidian",
+    "mint": "minecraft:block/sea_lantern"
+  }
+}

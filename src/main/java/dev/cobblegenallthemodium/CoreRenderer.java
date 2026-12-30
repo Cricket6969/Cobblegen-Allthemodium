@@ -17,7 +17,7 @@ final class CoreRenderer implements BlockEntityRenderer<MachineEntity> {
 
     @Override public void render(MachineEntity machine, float partial, PoseStack pose, MultiBufferSource buffers,
                                  int light, int overlay) {
-        if (machine.source || machine.getLevel() == null) return;
+        if (machine.kind.meter() || machine.getLevel() == null) return;
         int stage = machine.getBlockState().getValue(MachineBlock.STAGE);
         float time = machine.getLevel().getGameTime() % 3600 + partial;
         pose.pushPose();

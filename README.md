@@ -2,6 +2,8 @@
 
 **Minecraft 1.21.1 · NeoForge · Addon for Cobblegen Galore and Allthemodium**
 
+In Creative mode, look for the **Cobblegen Allthemodium** tab with the gold-framed floating cobblestone icon. All seven items also appear in Functional Blocks.
+
 Upgrade a Netherite generator through three passive tiers, or combine all ten generators to build the **Singularity**. Unobtainium produces 512 cobblestone per second without power. The Singularity matches that at 6,250 FE/t and reaches 65,536 per second at full power.
 
 [Installation](#installation) · [Passive generators](#passive-generators) · [Crafting the Singularity](#crafting-the-singularity) · [Setup](#running-the-singularity) · [Configuration](#configuration)
@@ -94,7 +96,17 @@ For cobblestone, quadrupling FE/t doubles output until the configured cap. The S
 | 25,600,000 FE/t | 32,768 | 64 |
 | 102,400,000 FE/t | 65,536 | 128 |
 
-**Creative test:** Place a Creative Energy Source beside the Singularity. No cable is needed. Both start at 100,000 FE/t, enough to fill a barrel in under a second. Raise the limits on **both** machines to test higher rates. Only Creative players can place or configure the source. It has no recipe or drops and shares up to 1,000,000,000 FE/t across all faces.
+## Testing power in Creative
+
+**Measure a generator.** Place a **Creative Energy Sink** against the generator's output face, or connect an FE cable set to extract from the generator. The sink measures and permanently discards all power delivered to any of its six faces. It never pulls power itself. Use a dedicated test connection to avoid draining a shared network.
+
+Right-click the sink with an empty hand to open **Statistics**. For a sustained reading, let the generator's internal buffer drain, click **Reset Statistics**, then wait for the selected window to fill. The reading includes any cable bottlenecks. The **Energy Input** tab lets you lower the shared limit from its default of 1,000,000,000 FE/t, turn the load off, or control it with redstone. For example, a source set to 100,000 FE/t feeding only a sink limited to 25,000 FE/t should show 25,000 FE/t on both meters.
+
+**Power a machine.** Place a Creative Energy Source beside the Singularity. No cable is needed. Both start at 100,000 FE/t, enough to fill a barrel in under a second. Raise the limits on **both** machines to test higher rates. The source shares up to 1,000,000,000 FE/t across all faces. Both test blocks are in Functional Blocks and require Creative mode to place or configure. Neither has a recipe or drops.
+
+Open the source's **Statistics** tab to see how much FE actually left the block last tick, including cable pulls and direct transfers. On both meters, utilization compares the last completed tick with the configured limit. The graph shows average FE/t per bar from oldest to newest, scaled to the peak tick. The minimum, average and peak include idle ticks.
+
+Choose 1, 5, 10, 30, 60 or 300 seconds, or enter 1–300 under **Seconds** and click **Apply**. Each viewer chooses their own window. One second represents 20 game ticks. History starts when the meter loads and continues while it ticks, even with the menu closed. Only available samples count toward the average. Unloading the block or pressing **Reset Statistics** clears history for everyone without changing the power settings.
 
 ## Configuration
 

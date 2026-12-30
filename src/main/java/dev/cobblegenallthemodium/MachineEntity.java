@@ -25,7 +25,9 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 public final class MachineEntity extends BlockEntity implements MenuProvider, IEnergyStorage {
     static final Direction[] SIDES = {Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
-    final boolean source;
+    static final int METER_MAX = 1_000_000_000;
+    final MachineBlock.Kind kind;
+    final EnergyHistory history;
     final BulkOutput output = new BulkOutput(this::setChanged);
     final InputTanks fluids = new InputTanks(this::inputsChanged);
     final SimpleContainer modifier = new SimpleContainer(1);
@@ -41,8 +43,13 @@ public final class MachineEntity extends BlockEntity implements MenuProvider, IE
 
     public MachineEntity(BlockPos pos, BlockState state) {
         super(MACHINE.get(), pos, state);
-        source = state.is(SOURCE.get());
-        limit = source ? 100000 : Math.min(DEFAULT_LIMIT.get(), MAX_POWER.get());
+        kind = ((MachineBlock) state.getBlock()).kind();
+        history = kind.meter() ? new EnergyHistory() : null;
+        limit = switch (kind) {
+            case SOURCE -> 100000;
+            case SINK -> METER_MAX;
+            case GENERATOR -> Math.min(DEFAULT_LIMIT.get(), MAX_POWER.get());
+        };
         modifier.addListener(container -> inputsChanged());
     }
 
@@ -52,7 +59,7 @@ public final class MachineEntity extends BlockEntity implements MenuProvider, IE
     }
 
     boolean access(Player player) {
-        return !isRemoved() && (!source || player.isCreative()) && player.level() == level
+        return !isRemoved() && (!kind.meter() || player.isCreative()) && player.level() == level
                 && level.getBlockEntity(worldPosition) == this && player.canInteractWithBlock(worldPosition, 4);
     }
 
@@ -67,26 +74,38 @@ public final class MachineEntity extends BlockEntity implements MenuProvider, IE
 
     // One /tick budget shared by every face, including cable pulls and active pushes.
     private int available() {
-        if (level == null || level.isClientSide || !enabled()) return 0;
+        if (level == null || level.isClientSide) return 0;
         if (budgetTick != level.getGameTime()) {
+            // Close the previous budget only once, including pulls after supply().
+            if (kind.meter() && budgetTick != Long.MIN_VALUE) {
+                history.record(transferred);
+                used = transferred;
+            }
             budgetTick = level.getGameTime();
             transferred = 0;
         }
-        return Math.max(0, limit - transferred);
+        return enabled() ? Math.max(0, limit - transferred) : 0;
     }
 
-    @Override public boolean canExtract() { return source; }
-    @Override public boolean canReceive() { return !source; }
-    @Override public int getMaxEnergyStored() { return source ? limit : Math.max(energy, Math.min(demand, limit)); }
-    @Override public int getEnergyStored() { return source ? available() : energy; }
+    @Override public boolean canExtract() { return kind == MachineBlock.Kind.SOURCE; }
+    @Override public boolean canReceive() { return !canExtract(); }
+    @Override public int getMaxEnergyStored() { return kind.meter() ? limit : Math.max(energy, Math.min(demand, limit)); }
+    @Override public int getEnergyStored() { return canExtract() ? available() : energy; }
     @Override public int extractEnergy(int amount, boolean simulate) {
-        if (!source || amount <= 0) return 0;
+        if (!canExtract() || amount <= 0) return 0;
         int n = Math.min(amount, available());
         if (!simulate) transferred += n;
         return n;
     }
     @Override public int receiveEnergy(int amount, boolean simulate) {
-        if (source || amount <= 0 || output.count >= BUFFER.get()) return 0;
+        if (!canReceive() || amount <= 0) return 0;
+        if (kind == MachineBlock.Kind.SINK) {
+            // A load with no buffer. Simulations must not spend any of the tick budget.
+            int n = Math.min(amount, available());
+            if (!simulate) transferred += n;
+            return n;
+        }
+        if (output.count >= BUFFER.get()) return 0;
         // Request only the next productive tick. Energy already in flight (including
         // old saves) is spent first and never refilled as a standing reserve.
         int n = Math.min(amount, Math.min(available(), getMaxEnergyStored() - energy));
@@ -108,16 +127,16 @@ public final class MachineEntity extends BlockEntity implements MenuProvider, IE
             var sink = level.getCapability(Capabilities.EnergyStorage.BLOCK, target, side.getOpposite());
             if (sink != null && sink.canReceive()) transferred += sink.receiveEnergy(remaining, false);
         }
-        used = budgetTick == level.getGameTime() ? transferred : 0;
     }
 
     void tick() {
-        used = 0;
-        if (source) {
-            supply();
+        if (kind.meter()) {
+            if (canExtract()) supply();
+            else available(); // Finish the previous sample even on idle ticks.
             updateStage();
             return;
         }
+        used = 0;
         received = accepted;
         accepted = 0;
         demand = 0;
@@ -274,10 +293,10 @@ public final class MachineEntity extends BlockEntity implements MenuProvider, IE
 
     private void readMachine(CompoundTag tag, HolderLookup.Provider access) {
         if (!tag.contains("Limit")) return;
-        limit = Math.clamp(tag.getInt("Limit"), 0, source ? 1000000000 : MAX_POWER.get());
+        limit = Math.clamp(tag.getInt("Limit"), 0, kind.meter() ? METER_MAX : MAX_POWER.get());
         redstone = Math.clamp(tag.getInt("Mode"), 0, 2);
         sideMask = tag.getInt("Sides") & 63;
-        energy = Math.max(0, tag.getInt("Energy"));
+        energy = kind.meter() ? 0 : Math.max(0, tag.getInt("Energy"));
         output.sample = ItemStack.parseOptional(access, tag.getCompound("Sample"));
         output.count = output.sample.isEmpty() ? 0 : Math.max(0, tag.getInt("Count"));
         modifier.setItem(0, ItemStack.parseOptional(access, tag.getCompound("Modifier")));
@@ -296,12 +315,12 @@ public final class MachineEntity extends BlockEntity implements MenuProvider, IE
 
     @Override protected void collectImplicitComponents(DataComponentMap.Builder builder) {
         super.collectImplicitComponents(builder);
-        if (!source && level != null) builder.set(DataComponents.CUSTOM_DATA, CustomData.of(writeMachine(level.registryAccess())));
+        if (!kind.meter() && level != null) builder.set(DataComponents.CUSTOM_DATA, CustomData.of(writeMachine(level.registryAccess())));
     }
 
     @Override protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
         var data = input.get(DataComponents.CUSTOM_DATA);
-        if (!source && data != null && level != null) readMachine(data.copyTag(), level.registryAccess());
+        if (!kind.meter() && data != null && level != null) readMachine(data.copyTag(), level.registryAccess());
     }
 }

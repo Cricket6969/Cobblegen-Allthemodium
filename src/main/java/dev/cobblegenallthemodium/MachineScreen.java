@@ -22,7 +22,10 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private Button redstone, recover;
     private EditBox input;
     private PowerSlider slider;
-    private boolean draggingPower;
+    private boolean draggingPower, statistics;
+    private int seconds = DEFAULT_SECONDS;
+    private final int[] windows = {1, 5, 10, 30, 60, 300};
+    private final Button[] presets = new Button[windows.length];
     private int lastLimit = -1;
 
     @SubscribeEvent public static void register(RegisterMenuScreensEvent event) {
@@ -35,8 +38,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     public MachineScreen(MachineMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
-        imageWidth = menu.source ? 220 : 310;
-        imageHeight = menu.source ? 184 : 220;
+        statistics = menu.sink;
+        imageWidth = menu.meter ? 270 : 310;
+        imageHeight = 220;
     }
 
     private int v(int key) { return menu.value(key); }
@@ -53,22 +57,31 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         super.init();
         lastLimit = -1;
         draggingPower = false;
-        int x = menu.source ? 12 : 182, w = imageWidth - x - 10;
-        slider = addRenderableWidget(new PowerSlider(leftPos + x, topPos + 45, w));
-        input = addRenderableWidget(new EditBox(font, leftPos + x + 1, topPos + 66, w - 39, 15, Component.literal("FE/t")));
+        if (menu.meter) {
+            button(10, 23, 124, menu.sink ? "Energy Input" : "Energy Output", () -> switchTab(false)).active = statistics;
+            button(136, 23, 124, "Statistics", () -> switchTab(true)).active = !statistics;
+            if (statistics) {
+                initStatistics();
+                return;
+            }
+        }
+        int offset = menu.meter ? 18 : 0;
+        int x = menu.meter ? 12 : 182, w = imageWidth - x - 10;
+        slider = addRenderableWidget(new PowerSlider(leftPos + x, topPos + offset + 45, w));
+        input = addRenderableWidget(new EditBox(font, leftPos + x + 1, topPos + offset + 66, w - 39, 15, Component.literal("FE/t")));
         input.setMaxLength(10);
         input.setFilter(s -> s.matches("[0-9]*"));
-        button(x + w - 35, 65, 35, "Set", this::apply);
+        button(x + w - 35, offset + 65, 35, "Set", this::apply);
         int[] values = {0, 6250, 25000, 100000, 400000, 1600000, 6400000, 25600000, 102400000};
         String[] names = {"Off", "6250", "25k", "100k", "400k", "1.6M", "6.4M", "25.6M", "Max"};
         for (int i = 0; i < values.length; i++) {
             int index = i;
             int width = (w + 2) / 3;
-            button(x + width * (i % 3), 86 + 18 * (i / 3), width - 2, names[i],
+            button(x + width * (i % 3), offset + 86 + 18 * (i / 3), width - 2, names[i],
                     () -> send(index == 8 ? v(MAX) : values[index]));
         }
-        redstone = button(x, menu.source ? 157 : 193, w, "", () -> send(MODE));
-        if (!menu.source) {
+        redstone = button(x, menu.meter ? 190 : 193, w, "", () -> send(MODE));
+        if (!menu.meter) {
             button(55, 105, 66, "Take stack", () -> send(TAKE));
             recover = button(55, 87, 66, "Recover", () -> send(RECOVER));
             for (int i = 0; i < sides.length; i++) {
@@ -80,7 +93,44 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         updateControls();
     }
 
+    private void switchTab(boolean showStats) {
+        statistics = showStats;
+        send(showStats ? WINDOW - seconds : CLOSE_STATS);
+        rebuildWidgets();
+    }
+
+    private void initStatistics() {
+        for (int i = 0; i < windows.length; i++) {
+            int n = windows[i];
+            presets[i] = button(10 + i * 42, 172, 40, n == 300 ? "5 min" : n + "s", () -> selectWindow(n));
+        }
+        input = addRenderableWidget(new EditBox(font, leftPos + 64, topPos + 195, 37, 14, Component.literal("Seconds")));
+        input.setMaxLength(3);
+        input.setFilter(s -> s.matches("[0-9]*"));
+        input.setTooltip(Tooltip.create(Component.literal("Averaging window in seconds (1–300)")));
+        button(105, 194, 43, "Apply", this::apply);
+        button(154, 194, 106, "Reset Statistics", () -> send(RESET))
+                .setTooltip(Tooltip.create(Component.literal("Clear this block's history for all viewers")));
+        syncWindow();
+    }
+
+    private void selectWindow(int n) {
+        seconds = Math.clamp(n, 1, EnergyHistory.SECONDS);
+        syncWindow();
+        send(WINDOW - seconds);
+        setFocused(null);
+    }
+
+    private void syncWindow() {
+        input.setValue(String.valueOf(seconds));
+        for (int i = 0; i < presets.length; i++) presets[i].active = windows[i] != seconds;
+    }
+
     private void apply() {
+        if (statistics) {
+            selectWindow(input.getValue().isBlank() ? seconds : Integer.parseInt(input.getValue()));
+            return;
+        }
         if (!input.getValue().isBlank()) {
             int amount = (int) Math.min(v(MAX), Long.parseLong(input.getValue()));
             send(amount);
@@ -92,7 +142,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     // AbstractContainerScreen handles inventory drags itself. Capture a press
     // on the power control until release, even if the pointer leaves its track.
     @Override public boolean mouseClicked(double x, double y, int button) {
-        if (button == 0 && slider.isMouseOver(x, y)) {
+        if (!statistics && button == 0 && slider.isMouseOver(x, y)) {
             draggingPower = true;
             setFocused(slider);
             return slider.mouseClicked(x, y, button);
@@ -130,12 +180,13 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     private void updateControls() {
+        if (statistics) return;
         if (!draggingPower && v(LIMIT) != lastLimit) {
             lastLimit = v(LIMIT);
             input.setValue(String.valueOf(lastLimit));
             slider.sync(lastLimit);
         }
-        if (!menu.source) {
+        if (!menu.meter) {
             recover.visible = v(SURPLUS) >= 1000;
             if (recover.visible) recover.setTooltip(Tooltip.create(Component.literal(
                     "Put empty buckets in the slots to recover old tank contents (" + num(v(SURPLUS)) + " mB).")));
@@ -145,7 +196,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             case 2 -> "No signal";
             default -> "Always on";
         }));
-        if (!menu.source) for (int i = 0; i < sides.length; i++) {
+        if (!menu.meter) for (int i = 0; i < sides.length; i++) {
             sides[i].setMessage(Component.literal("UDNSWE".substring(i, i + 1)));
             sides[i].setFGColor((v(MASK) & (1 << i)) != 0 ? CYAN : 0xff84848e);
         }
@@ -169,8 +220,8 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         int x = leftPos, y = topPos, w = imageWidth, h = imageHeight;
         g.fill(x, y, x + w, y + h, 0xff777599);
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xff181d30);
-        g.fill(x + 1, y + 1, x + w - 1, y + 3, menu.source ? GOLD : CYAN);
-        if (!menu.source) {
+        g.fill(x + 1, y + 1, x + w - 1, y + 3, menu.sink ? 0xffce96ff : menu.meter ? GOLD : CYAN);
+        if (!menu.meter) {
             g.fill(x + 175, y + 23, x + 176, y + h - 8, 0xff464561);
             for (var s : menu.slots) {
                 g.fill(x+s.x-1, y+s.y-1, x+s.x+17, y+s.y+17, 0xff49506c);
@@ -186,11 +237,44 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         g.fill(10, y, 170, y + 4, 0xff080c16);
         g.fill(10, y, 10 + (int)(160L * Math.min(amount, max) / Math.max(1, max)), y + 4, color);
     }
+    private void metric(GuiGraphics g, int x, int y, String label, String value, int color) {
+        line(g, label, x, y, DIM);
+        line(g, value, x, y + 10, color);
+    }
+
+    private void renderStatistics(GuiGraphics g) {
+        int limit = v(LIMIT), current = v(USED);
+        String utilization = limit == 0 ? "Off" : String.format(Locale.US, "%.2f%%", 100.0 * current / limit);
+        metric(g, 10, 45, menu.sink ? "Input limit" : "Output limit", num(limit) + " FE/t", TEXT);
+        metric(g, 140, 45, menu.sink ? "Current input" : "Current", num(current) + " FE/t", CYAN);
+        metric(g, 10, 67, "Average (" + seconds + "s)", num(v(MEAN)) + " FE/t", GOLD);
+        metric(g, 140, 67, "Utilization", utilization, CYAN);
+        metric(g, 10, 89, "Minimum", num(v(LOW)) + " FE/t", TEXT);
+        metric(g, 140, 89, "Peak", num(v(HIGH)) + " FE/t", TEXT);
+        line(g, String.format(Locale.US, "History  %.2f / %ds", v(SAMPLES) / 20.0, seconds), 10, 113, DIM);
+        line(g, "Now", 240, 113, DIM);
+        g.fill(10, 124, 260, 168, 0xff080c16);
+        g.fill(10, 145, 260, 146, 0xff29334a);
+        for (int i = 0; i < EnergyHistory.COLUMNS; i++) {
+            int n = v(GRAPH + i);
+            if (n == 0) continue;
+            int x = 10 + i * 5;
+            int height = Math.clamp(42L * n / Math.max(1, v(HIGH)), 1, 42);
+            g.fill(x, 167 - height, x + 4, 167, 0xff207675);
+            g.fill(x, 167 - height, x + 4, 168 - height, CYAN);
+        }
+        line(g, "Seconds", 10, 198, DIM);
+    }
+
     @Override protected void renderLabels(GuiGraphics g, int mx, int my) {
         line(g, title.getString(), 10, 10, TEXT);
-        if (menu.source) {
-            line(g, "Output limit  /  FE per tick", 12, 29, GOLD);
-            line(g, "Delivered: " + num(v(USED)) + " FE/t", 12, 143, CYAN);
+        if (menu.meter) {
+            if (statistics) {
+                renderStatistics(g);
+                return;
+            }
+            line(g, (menu.sink ? "Input" : "Output") + " limit  /  FE per tick", 12, 48, GOLD);
+            line(g, (menu.sink ? "Consumed: " : "Delivered: ") + num(v(USED)) + " FE/t", 12, 171, CYAN);
             return;
         }
         line(g, "Power limit  /  FE/t", 182, 29, GOLD);
